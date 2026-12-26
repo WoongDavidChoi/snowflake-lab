@@ -25,9 +25,8 @@ Snowflake is a cloud service, so there is no server to install. The Mac only nee
 **Input**
 
 ```bash
-# Install the Snowflake CLI from the default Homebrew repository
-#   --formula : install the command-line package (formula), not an app (cask)
-brew install --formula homebrew/core/snowflake-cli
+# Install the Snowflake CLI with Homebrew
+brew install snowflake-cli
 ```
 
 **Output** (last part)
@@ -43,13 +42,7 @@ zsh completions have been installed to:
 
 **Explanation**
 
-`brew install --cask snowflake-cli` did not work on this Mac, because the cask is in a separate Snowflake repository (tap).
-
-```text
-Error: Cask 'snowflake-cli' is unavailable: No Cask with this name exists.
-```
-
-The formula in the default repository is the same version, 3.36.0. The short form `brew install snowflake-cli` also works.
+Homebrew installed Snowflake CLI 3.36.0 together with the packages it needs. The `snow` command is now available in the terminal.
 
 ## 0-2. Check the installation
 
