@@ -18,6 +18,8 @@ Raw JSON ──▶ one VARIANT column ──▶  payload:user.name::STRING   rea
 
 ## 5-1. Store JSON
 
+Store three JSON documents with different structures in a single `VARIANT` column, and read one of them back.
+
 **Input**
 
 ```bash
@@ -80,6 +82,8 @@ The three JSON documents have different structures, and all were stored as they 
 
 ## 5-2. Read values by path
 
+Read the name, city, and product code by path, and see the effect of casting and what happens when a key is missing.
+
 **Input**
 
 ```bash
@@ -119,6 +123,8 @@ A missing key and a key with the wrong case both give `NULL` (shown as `None`) w
 
 ## 5-3. Turn an array into rows
 
+Orders hold several items in an array. Expand them so that each item becomes its own row.
+
 **Input**
 
 ```bash
@@ -156,6 +162,8 @@ Event 1 has two items, so it became two rows. Event 3 has no `items` and disappe
 
 ## 5-4. Find out which keys exist
 
+Count which keys appear in the stored JSON, with which data types and how often.
+
 **Input**
 
 ```bash
@@ -188,6 +196,8 @@ GROUP BY ALL ORDER BY events DESC, f.key;
 This is useful for learning the structure of unfamiliar JSON. Every event has `user` and `type`; the other keys appear only in some.
 
 ## 5-5. Present clean columns through a view
+
+Save the flattening query as a view, then query it like an ordinary table to total the quantity per product.
 
 **Input**
 

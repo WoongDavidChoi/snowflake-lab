@@ -17,6 +17,8 @@ Bill = compute (credits) + storage (monthly rate per TB) + data transfer + serve
 
 ## 10-1. Find slow queries
 
+Read the query history of `HS_WH` and find the 5 statements that ran longest.
+
 **Input**
 
 ```bash
@@ -52,6 +54,8 @@ The first row is the deliberate 20-second wait from 9-3, followed by the query o
 
 ## 10-2. Check credits used
 
+See how many credits each warehouse used over the last day.
+
 **Input**
 
 ```bash
@@ -83,6 +87,8 @@ GROUP BY 1 ORDER BY 2 DESC;
 The totals can lag, so the most recent work may be missing. They also include steps that were run several times while this document was being written. The amount charged is the credits multiplied by the contract rate, which depends on edition and region. Check the remaining trial credits on the cost management page in Snowsight.
 
 ## 10-3. Set a credit limit
+
+Create a limit of 5 credits per day, attach it to `HS_WH`, and set it to notify and suspend as usage approaches the limit.
 
 **Input**
 
@@ -133,6 +139,8 @@ A resource monitor applies only to the warehouses it is attached to. Here it lim
 
 ## 10-4. Cancel long statements automatically
 
+Set a 3-second time limit and run a statement that takes 10 seconds, to check that it is canceled automatically.
+
 **Input**
 
 ```bash
@@ -164,6 +172,8 @@ To send feedback about Snowflake CLI: snow feedback
 This failure is intended. The default limit is 172,800 seconds (2 days), so a badly written query can run for a long time. In real work, set the limit on the warehouse, for example `ALTER WAREHOUSE ... SET STATEMENT_TIMEOUT_IN_SECONDS = 600`.
 
 ## 10-5. Wrap up: check what is still running
+
+Suspend the warehouse, and check that the task and dynamic table, which could run by themselves and cost money, are stopped.
 
 **Input**
 

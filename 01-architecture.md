@@ -50,6 +50,8 @@ A session always has four context settings: role, warehouse, database, and schem
 
 ## 1-2. Compute layer: list warehouses
 
+List the warehouses (servers that run queries) in the account, and see whether each is on, its size, and its automatic stop time.
+
 **Input**
 
 ```bash
@@ -80,6 +82,8 @@ SHOW WAREHOUSES ->> SELECT "name", "state", "size", "auto_suspend", "auto_resume
 - Despite the name, a warehouse does not store data. It is a group of servers that runs queries.
 
 ## 1-3. Storage layer: databases and schemas
+
+List the databases where data is stored, then list the schemas inside the sample database.
 
 **Input**
 
@@ -162,6 +166,8 @@ SHOW TABLES IN SCHEMA SNOWFLAKE_SAMPLE_DATA.TPCH_SF1
 Snowflake keeps metadata such as row counts, sizes, and the minimum and maximum of each column. It can answer some questions without reading any data, and it can skip data that a query does not need (scenario 6).
 
 ## 1-5. A query that uses all three layers
+
+Aggregate 1.5 million orders by status to see the whole flow: the services layer plans the query, and the compute layer reads data from the storage layer.
 
 **Input**
 

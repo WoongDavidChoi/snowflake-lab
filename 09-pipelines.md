@@ -19,6 +19,8 @@ B is simpler when the transformation is a single `SELECT`. Use A when you need t
 
 ## 9-1. See changes with a stream
 
+Create a stream on the source table, then insert and update rows to see how the changes are recorded.
+
 **Input**
 
 ```bash
@@ -92,6 +94,8 @@ An `UPDATE` appears as two rows: a `DELETE` with the old value and an `INSERT` w
 
 ## 9-2. Consume the stream
 
+Apply the changes in the stream to the cleaned table `orders_clean`, and check that the stream is empty afterwards.
+
 **Input**
 
 ```bash
@@ -152,6 +156,8 @@ SELECT * FROM orders_clean ORDER BY id;
 A `SELECT` does not empty a stream. Reading it in a committed DML statement such as `MERGE` or `INSERT` does, so the same change is not processed twice. The `DELETE` rows excluded by `WHERE` are consumed too. To apply real deletes, add delete handling to the `MERGE`.
 
 ## 9-3. Run it automatically with a task
+
+Put the `MERGE` from 9-2 into a task, add a new order, and run the task once to check that it applies the change.
 
 **Input**
 
@@ -240,6 +246,8 @@ SELECT * FROM orders_clean ORDER BY id;
 A new task is always created as `suspended`. To start the schedule, run `ALTER TASK load_clean RESUME`. To avoid using credits continuously, this lab leaves it suspended and runs it once with `EXECUTE TASK`.
 
 ## 9-4. Do the same with a dynamic table
+
+Build sales per city as a dynamic table, add an order to the source, and check that the result changes after a refresh.
 
 **Input**
 

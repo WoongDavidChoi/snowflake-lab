@@ -19,6 +19,8 @@ For standard warehouses, each size up doubles the credits per hour. On generatio
 
 ## 2-1. Create a warehouse
 
+Create `HS_WH`, a warehouse just for this lab, in the smallest size, and check that it starts out suspended.
+
 **Input**
 
 ```bash
@@ -75,6 +77,8 @@ The built-in `COMPUTE_WH` has `auto_suspend` set to 600 seconds, so a single que
 
 ## 2-2. A query that does not start the warehouse
 
+Query values that are already in the metadata, such as a row count and date range, and check that the answer comes back with the warehouse still suspended.
+
 **Input**
 
 ```bash
@@ -117,6 +121,8 @@ SHOW WAREHOUSES LIKE 'HS_WH' ->> SELECT "name", "state" FROM $1;
 The query returned the count and date range of 1.5 million rows, and `HS_WH` is still `SUSPENDED`. These values are already in the metadata, so no warehouse is needed.
 
 ## 2-3. Automatic start
+
+Run a query that has to read table data, and check that the suspended warehouse starts by itself.
 
 **Input**
 
@@ -269,6 +275,8 @@ Comparing the second runs, XSMALL took 12.2 seconds and MEDIUM took 2.8 seconds,
 A larger size does not always help. Small queries have little work to divide.
 
 ## 2-5. Suspend by hand
+
+Turn the warehouse off without waiting for the automatic stop, and check that its state changed.
 
 **Input**
 

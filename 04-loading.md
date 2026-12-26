@@ -17,6 +17,8 @@ CSV on Mac ◀──GET── stage                ◀──COPY INTO── tabl
 
 ## 4-1. Create sample CSV files
 
+Create two files on the Mac for loading practice: one valid, and one with a deliberate error.
+
 **Input**
 
 ```bash
@@ -51,6 +53,8 @@ wc -l data/sales_*.csv    # lines per file, including the header
 `"monitor, 27inch"` contains a comma, so it is wrapped in double quotes. The file format has to describe this rule.
 
 ## 4-2. Create a table, a file format, and a stage
+
+Create the three things needed for loading: a table for the data, rules for reading the CSV, and a stage to hold the files.
 
 **Input**
 
@@ -104,6 +108,8 @@ A file format saved as an object can be reused by several stages and `COPY` stat
 
 ## 4-3. Upload a file (PUT)
 
+Upload the valid file to the stage, and preview its contents with SQL before loading it into the table.
+
 **Input**
 
 ```bash
@@ -147,6 +153,8 @@ The table is still empty. Files in a stage can be read with `SELECT`, which is a
 
 ## 4-4. Load the table, then run the same command again
 
+Load the staged file into the table, then run the same command again to see whether the data is duplicated.
+
 **Input**
 
 ```bash
@@ -188,7 +196,7 @@ There are only 3 rows after two runs, because the table remembers loaded files f
 
 ## 4-5. A file with a bad row
 
-Load it with the default behavior.
+Upload the file whose amount is not a number in one row, load it without any options, and see what error appears.
 
 **Input**
 
@@ -228,6 +236,8 @@ This failure is intended. One error stops the whole statement, so no row of this
 
 ## 4-6. Load only the valid rows
 
+Load the file that failed in 4-5 again, this time with an option that skips only the bad row.
+
 **Input**
 
 ```bash
@@ -266,6 +276,8 @@ SELECT * FROM sales ORDER BY id;
 The status is `PARTIALLY_LOADED`, and only row 5 is missing. This file now counts as loaded, so row 5 needs a corrected file to be uploaded again. Skipped rows are easy to miss; keep the default when accuracy matters.
 
 ## 4-7. Export to a file
+
+Go in the other direction: write the table to a CSV file and download it to the Mac.
 
 **Input**
 

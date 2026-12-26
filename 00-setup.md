@@ -22,6 +22,8 @@ Snowflake is a cloud service, so there is no server to install. The Mac only nee
 
 ## 0-1. Install the CLI
 
+Install the Snowflake CLI on the Mac. Every later step uses its `snow` command.
+
 **Input**
 
 ```bash
@@ -46,6 +48,8 @@ Homebrew installed Snowflake CLI 3.36.0 together with the packages it needs. The
 
 ## 0-2. Check the installation
 
+Check that the `snow` command runs and which version is installed.
+
 **Input**
 
 ```bash
@@ -64,6 +68,8 @@ Snowflake CLI version: 3.36.0
 A version number means that the `snow` command is ready. Nothing has connected to the account yet.
 
 ## 0-3. Save the connection settings
+
+Save the account, user, and login method under the name `lab`, so that they do not have to be entered every time.
 
 **Input**
 
@@ -100,6 +106,8 @@ This command only writes a file. It succeeds even if a value is wrong, so check 
 
 ## 0-4. Test the connection
 
+Log in with the saved settings and check that the connection works.
+
 **Input**
 
 ```bash
@@ -129,6 +137,8 @@ snow connection test
 `Status` is `OK`, so the connection works. The browser shows `Your identity was confirmed and propagated to Snowflake...`, and that window can be closed. `Database` is `not set` because none has been chosen yet.
 
 ## 0-5. Run a first SQL statement
+
+Send one line of SQL from the terminal to see the logged-in user and the region of the account.
 
 **Input**
 

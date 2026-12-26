@@ -20,6 +20,8 @@ Tables are split automatically into **micro-partitions** (50–500 MB before com
 
 ## 6-1. Two tables that differ only in storage order
 
+Store 15 million orders twice, once in date order and once in random order. The next steps compare them.
+
 **Input**
 
 ```bash
@@ -133,6 +135,8 @@ The most basic performance design is to load data in the order of the column use
 
 ## 6-3. Measure how well a table is sorted
 
+Measure how much the date ranges of the partitions overlap, which explains the difference seen in 6-2.
+
 **Input**
 
 ```bash
@@ -165,6 +169,8 @@ The random table has a depth of 16: the date ranges of all 16 partitions overlap
 If a very large table (usually several TB) loses its order, `ALTER TABLE ... CLUSTER BY (column)` lets Snowflake keep it sorted. Sorting again uses credits, so it is not worth it for small tables.
 
 ## 6-4. Result cache
+
+Run exactly the same query twice in a row, and compare the run time and the amount of data read.
 
 **Input**
 

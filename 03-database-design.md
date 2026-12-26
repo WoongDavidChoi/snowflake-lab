@@ -20,6 +20,8 @@ HS_DB (database)
 
 ## 3-1. Create a database and a schema
 
+Create the database `HS_DB` and the schema `SHOP` for the lab data, then list the schemas.
+
 **Input**
 
 ```bash
@@ -60,6 +62,8 @@ SHOW SCHEMAS IN DATABASE HS_DB ->> SELECT "name", "owner", "retention_time" FROM
 `INFORMATION_SCHEMA` and `PUBLIC` are created automatically. `INFORMATION_SCHEMA` holds information about the objects in this database. `OR REPLACE` **drops** an existing object of the same name before creating the new one, so use it carefully in real work.
 
 ## 3-2. Create tables and insert data
+
+Create customer and order tables, insert 3 rows into each, and check the generated numbers and the column types.
 
 **Input**
 
@@ -216,6 +220,8 @@ Both inserts succeeded. In standard tables, `PRIMARY KEY`, `UNIQUE`, and `FOREIG
 
 ## 3-4. NOT NULL is enforced
 
+Insert a customer with no name (`NULL`) to check whether the `NOT NULL` rule really blocks it.
+
 **Input**
 
 ```bash
@@ -241,6 +247,8 @@ To send feedback about Snowflake CLI: snow feedback
 This failure is intended. Unlike keys, `NOT NULL` is checked when data is saved.
 
 ## 3-5. Three types of tables
+
+Create one permanent, one transient, and one temporary table, then list them again in a new session to see which ones remain.
 
 **Input**
 
@@ -302,6 +310,8 @@ Each `snow sql` command opens a new session, so `T_TEMP` is missing from the sec
 
 ## 3-6. Views and CTAS
 
+Build the same summary as a view and as a table (CTAS), then add an order to the source and see which one reflects it.
+
 **Input**
 
 ```bash
@@ -362,6 +372,8 @@ The view is computed again on every read, so it shows 300 for Sora. The table ma
 
 ## 3-7. Insert or update with MERGE
 
+Process two customers with a single `MERGE`, and check that the existing one is updated and the missing one is added.
+
 **Input**
 
 ```bash
@@ -404,6 +416,8 @@ SELECT * FROM customers ORDER BY id;
 Jun's city changed, and Hana was added. Because primary keys do not block duplicates, `MERGE` is the standard way to load data that may arrive more than once.
 
 ## 3-8. Roll back a transaction
+
+Delete every order inside a transaction, undo it with `ROLLBACK`, and check that the row count comes back.
 
 **Input**
 
