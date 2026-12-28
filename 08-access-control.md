@@ -23,6 +23,22 @@ Privileges are normally granted to roles, not directly to users. Reading one tab
 | Schema | `USAGE` (enter) |
 | Table | `SELECT` (read) |
 
+### Users and roles
+
+`ACCOUNTADMIN` is not a user. It is the top-level **role** that exists in every account from the start. A user is a person who logs in; a role is the set of privileges that person works with.
+
+| User | Roles at the start |
+|---|---|
+| The first user, who signed up for Snowflake | Gets `ACCOUNTADMIN` automatically |
+| Users added later with `CREATE USER` | Only `PUBLIC`. An administrator grants other roles with `GRANT ROLE` |
+
+```sql
+CREATE USER mina PASSWORD = '...' DEFAULT_ROLE = HS_ANALYST;  -- add a user; DEFAULT_ROLE only sets the role used at login
+GRANT ROLE HS_ANALYST TO USER mina;                           -- the role itself must be granted separately
+```
+
+These commands are examples and are not run in this lab. `ACCOUNTADMIN` is very powerful, so grant it to only a few people, but to at least two in case one of them cannot log in.
+
 ## 8-1. Hierarchy of the built-in roles
 
 See which parent role each of the built-in roles is attached to.
