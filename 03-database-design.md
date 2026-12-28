@@ -368,6 +368,15 @@ UNION ALL SELECT 'snapshot', * FROM customer_sales_snapshot ORDER BY source, nam
 
 **Explanation**
 
+**CTAS** stands for `CREATE TABLE ... AS SELECT ...`. It creates a new table that holds the result of a `SELECT`. Column names and types come from that result, so creating the table and filling it happen in one statement.
+
+| | View (`CREATE VIEW ... AS`) | CTAS (`CREATE TABLE ... AS`) |
+|---|---|---|
+| What is stored | The query text | The result data |
+| When the source changes | The next read shows it | Not reflected |
+| On read | Computes from the source again | Reads the stored result |
+| Good for | Values that must always be current | Keeping a point in time, or reusing the result of a heavy query |
+
 The view is computed again on every read, so it shows 300 for Sora. The table made with CTAS stays as it was when it was created, so it shows 0.
 
 ## 3-7. Insert or update with MERGE
