@@ -18,7 +18,7 @@ Micro-partitions are never modified. A change writes new partitions and keeps th
 | `UNDROP` | Restores a dropped table, schema, or database |
 | `CLONE` | Creates a new object that points to the same partitions as the original |
 
-## 7-1. Make a mistake and read the past data
+## 7-1. Make a mistake and read the past data (BEFORE)
 
 Set every balance to 0 with an `UPDATE` that has no `WHERE`, then read the data from just before the mistake and restore the table.
 
@@ -108,7 +108,7 @@ SELECT * FROM RECOVERY.accounts ORDER BY id;
 
 The table went back to its state just before the `UPDATE`, without a backup. Query IDs are also listed under Query History in Snowsight. To choose a time instead, use `AT(OFFSET => -300)` (300 seconds ago) or `AT(TIMESTAMP => ...)`.
 
-## 7-2. Restore a dropped table
+## 7-2. Restore a dropped table (UNDROP)
 
 Drop a table, bring it back with `UNDROP`, and check that its data is still there.
 
@@ -156,7 +156,7 @@ SELECT COUNT(*) AS restored_rows FROM accounts;
 
 A value in `dropped_on` means that the table was dropped but can still be restored. If a new table already uses the same name, `UNDROP` fails, so rename the new table first.
 
-## 7-3. Zero-copy clone
+## 7-3. Zero-copy clone (CLONE)
 
 Make a 6-million-row table by full copy and by cloning, compare the times, and check that changing the clone leaves the original alone.
 
@@ -219,7 +219,7 @@ WHERE query_text ILIKE 'CREATE OR REPLACE TABLE lineitem%' ORDER BY start_time;
 
 A clone points to the same partitions instead of copying them. It is quick even for large tables and uses almost no extra storage at first. Deleting from the clone did not change the original. Only data changed after cloning is stored, and billed, separately.
 
-## 7-4. Clone a whole schema as of a past moment
+## 7-4. Clone a whole schema as of a past moment (CLONE + AT)
 
 Empty one table, clone the whole schema as of the moment before that, and check that the clone contains the earlier data.
 
