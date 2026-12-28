@@ -25,13 +25,17 @@ Store three JSON documents with different structures in a single `VARIANT` colum
 ```bash
 snow sql --warehouse HS_WH --dbname HS_DB -i <<'SQL'
 CREATE OR REPLACE SCHEMA HS_DB.EVENTS;
-CREATE OR REPLACE TABLE EVENTS.raw (id INT, payload VARIANT);  -- VARIANT: a type that holds any JSON
--- PARSE_JSON : converts text to JSON. It is not allowed in VALUES, so insert through SELECT
+
+CREATE OR REPLACE TABLE EVENTS.raw (id INT, payload VARIANT);
+-- VARIANT: a type that holds any JSON
+
 INSERT INTO EVENTS.raw
 SELECT column1, PARSE_JSON(column2) FROM VALUES
  (1, '{"user":{"name":"Mina","city":"Seoul"},"type":"order","items":[{"sku":"A1","qty":2},{"sku":"B7","qty":1}]}'),
  (2, '{"user":{"name":"Jun"},"type":"order","items":[{"sku":"A1","qty":5}]}'),
  (3, '{"user":{"name":"Sora","city":"Busan"},"type":"login","device":"iPhone"}');
+-- PARSE_JSON : converts text to JSON. It is not allowed in VALUES, so insert through SELECT
+
 SELECT * FROM EVENTS.raw WHERE id = 3;
 SQL
 ```
@@ -89,12 +93,16 @@ Read the name, city, and product code by path, and see the effect of casting and
 ```bash
 snow sql --warehouse HS_WH --dbname HS_DB --schemaname EVENTS -i <<'SQL'
 SELECT id,
-       payload:user.name          AS raw_name,    -- before casting: a JSON value with quotes
-       payload:user.name::STRING  AS name,        -- after casting: a plain string
-       payload:user.city::STRING  AS city,        -- a missing key gives NULL, not an error
+       payload:user.name          AS raw_name,
+       payload:user.name::STRING  AS name,
+       payload:user.city::STRING  AS city,
        payload:items[0].sku::STRING AS first_sku,
-       payload:User.name::STRING  AS wrong_case   -- keys are case-sensitive
+       payload:User.name::STRING  AS wrong_case
 FROM raw ORDER BY id;
+-- raw_name   : before casting: a JSON value with quotes
+-- name       : after casting: a plain string
+-- city       : a missing key gives NULL, not an error
+-- wrong_case : keys are case-sensitive
 SQL
 ```
 
@@ -130,11 +138,14 @@ Orders hold several items in an array. Expand them so that each item becomes its
 ```bash
 snow sql --warehouse HS_WH --dbname HS_DB --schemaname EVENTS -i <<'SQL'
 SELECT r.id, r.payload:user.name::STRING AS name,
-       f.index,                               -- position in the array, starting at 0
-       f.value:sku::STRING AS sku,            -- a value in the flattened element
+       f.index,
+       f.value:sku::STRING AS sku,
        f.value:qty::INT    AS qty
-FROM raw r, LATERAL FLATTEN(input => r.payload:items) f   -- expand the array of each row and join it to that row
+FROM raw r, LATERAL FLATTEN(input => r.payload:items) f
 ORDER BY r.id, f.index;
+-- f.index                    : position in the array, starting at 0
+-- f.value:sku::STRING AS sku : a value in the flattened element
+-- LATERAL FLATTEN            : expand the array of each row and join it to that row
 SQL
 ```
 
@@ -168,10 +179,11 @@ Count which keys appear in the stored JSON, with which data types and how often.
 
 ```bash
 snow sql --warehouse HS_WH --dbname HS_DB --schemaname EVENTS -i <<'SQL'
--- Flattening a JSON object gives one row per top-level key
 SELECT f.key, TYPEOF(f.value) AS type, COUNT(*) AS events
 FROM raw r, LATERAL FLATTEN(input => r.payload) f
-GROUP BY ALL ORDER BY events DESC, f.key;   -- GROUP BY ALL : group by every column that is not an aggregate
+GROUP BY ALL ORDER BY events DESC, f.key;
+-- Flattening a JSON object gives one row per top-level key
+-- GROUP BY ALL : group by every column that is not an aggregate
 SQL
 ```
 
@@ -208,6 +220,7 @@ SELECT r.id AS event_id, r.payload:user.name::STRING AS customer,
        f.value:sku::STRING AS sku, f.value:qty::INT AS qty
 FROM raw r, LATERAL FLATTEN(input => r.payload:items) f
 WHERE r.payload:type = 'order';
+
 SELECT sku, SUM(qty) AS total_qty FROM order_items GROUP BY sku ORDER BY sku;
 SQL
 ```

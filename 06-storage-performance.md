@@ -34,12 +34,15 @@ Store 15 million orders twice, once in date order and once in random order. The 
 ```bash
 snow sql --warehouse HS_WH --dbname HS_DB -i <<'SQL'
 CREATE OR REPLACE SCHEMA HS_DB.PERF;
--- Store 15 million orders in date order
+
 CREATE OR REPLACE TABLE PERF.orders_sorted AS
   SELECT * FROM SNOWFLAKE_SAMPLE_DATA.TPCH_SF10.ORDERS ORDER BY o_orderdate;
--- Store the same data in random order
+-- Store 15 million orders in date order
+
 CREATE OR REPLACE TABLE PERF.orders_random AS
   SELECT * FROM SNOWFLAKE_SAMPLE_DATA.TPCH_SF10.ORDERS ORDER BY RANDOM();
+-- Store the same data in random order
+
 SHOW TABLES IN SCHEMA PERF ->> SELECT "name", "rows", ROUND("bytes"/1024/1024) AS mb FROM $1;
 SQL
 ```
@@ -90,12 +93,14 @@ Query one month, March 1995, and compare how many partitions were read.
 snow sql --warehouse HS_WH --dbname HS_DB --schemaname PERF -i <<'SQL'
 SELECT COUNT(*) AS cnt, SUM(o_totalprice) AS total FROM orders_sorted
 WHERE o_orderdate BETWEEN '1995-03-01' AND '1995-03-31';
--- GET_QUERY_OPERATOR_STATS : per-step statistics of a finished query.  LAST_QUERY_ID() : the previous query
+
 SELECT 'sorted' AS tbl, operator_statistics:pruning.partitions_scanned AS scanned, operator_statistics:pruning.partitions_total AS total
 FROM TABLE(GET_QUERY_OPERATOR_STATS(LAST_QUERY_ID())) WHERE operator_type = 'TableScan';
+-- GET_QUERY_OPERATOR_STATS : per-step statistics of a finished query.  LAST_QUERY_ID() : the previous query
 
 SELECT COUNT(*) AS cnt, SUM(o_totalprice) AS total FROM orders_random
 WHERE o_orderdate BETWEEN '1995-03-01' AND '1995-03-31';
+
 SELECT 'random' AS tbl, operator_statistics:pruning.partitions_scanned AS scanned, operator_statistics:pruning.partitions_total AS total
 FROM TABLE(GET_QUERY_OPERATOR_STATS(LAST_QUERY_ID())) WHERE operator_type = 'TableScan';
 SQL
@@ -148,10 +153,10 @@ Measure how much the date ranges of the partitions overlap, which explains the d
 
 ```bash
 snow sql --warehouse HS_WH --dbname HS_DB --schemaname PERF -i <<'SQL'
--- average_depth : how many partitions overlap for the same values, on average. Closer to 1 is better
 SELECT 'sorted' AS tbl, PARSE_JSON(SYSTEM$CLUSTERING_INFORMATION('orders_sorted', '(o_orderdate)')):average_depth AS depth
 UNION ALL
 SELECT 'random', PARSE_JSON(SYSTEM$CLUSTERING_INFORMATION('orders_random', '(o_orderdate)')):average_depth;
+-- average_depth : how many partitions overlap for the same values, on average. Closer to 1 is better
 SQL
 ```
 
@@ -184,11 +189,13 @@ Run exactly the same query twice in a row, and compare the run time and the amou
 ```bash
 snow sql --warehouse HS_WH --dbname HS_DB --schemaname PERF -i <<'SQL'
 SELECT o_orderpriority, COUNT(DISTINCT o_custkey) AS customers FROM orders_random GROUP BY 1 ORDER BY 1;
+
 SELECT o_orderpriority, COUNT(DISTINCT o_custkey) AS customers FROM orders_random GROUP BY 1 ORDER BY 1;
--- Compare run time and data read
+
 SELECT ROW_NUMBER() OVER (ORDER BY start_time) AS run, execution_time AS exec_ms, ROUND(bytes_scanned/1024/1024, 1) AS mb_scanned
 FROM TABLE(HS_DB.INFORMATION_SCHEMA.QUERY_HISTORY_BY_SESSION())
 WHERE query_text ILIKE 'SELECT o_orderpriority%' ORDER BY run;
+-- Compare run time and data read
 SQL
 ```
 

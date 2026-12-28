@@ -26,13 +26,20 @@ Create `HS_WH`, a warehouse just for this lab, in the smallest size, and check t
 ```bash
 snow sql -i <<'SQL'
 CREATE OR REPLACE WAREHOUSE HS_WH
-  WAREHOUSE_TYPE = STANDARD     -- standard type. In this account, omitting it creates an Adaptive warehouse
-  WAREHOUSE_SIZE = XSMALL       -- smallest size
-  AUTO_SUSPEND = 60             -- suspend after 60 seconds without queries
-  AUTO_RESUME = TRUE            -- start automatically when a query arrives
-  INITIALLY_SUSPENDED = TRUE;   -- do not start on creation (the default is to start)
--- Switch to another warehouse so that the status SELECT does not wake HS_WH
+  WAREHOUSE_TYPE = STANDARD
+  WAREHOUSE_SIZE = XSMALL
+  AUTO_SUSPEND = 60
+  AUTO_RESUME = TRUE
+  INITIALLY_SUSPENDED = TRUE;
+-- WAREHOUSE_TYPE = STANDARD  : standard type. In this account, omitting it creates an Adaptive warehouse
+-- WAREHOUSE_SIZE = XSMALL    : smallest size
+-- AUTO_SUSPEND = 60          : suspend after 60 seconds without queries
+-- AUTO_RESUME = TRUE         : start automatically when a query arrives
+-- INITIALLY_SUSPENDED = TRUE : do not start on creation (the default is to start)
+
 USE WAREHOUSE COMPUTE_WH;
+-- Switch to another warehouse so that the status SELECT does not wake HS_WH
+
 SHOW WAREHOUSES LIKE 'HS_WH' ->> SELECT "name", "state", "size", "auto_suspend", "type", "generation" FROM $1;
 SQL
 ```
@@ -84,10 +91,12 @@ Query values that are already in the metadata, such as a row count and date rang
 ```bash
 # --warehouse : use HS_WH instead of the connection's default warehouse
 snow sql --warehouse HS_WH -i <<'SQL'
--- COUNT(*) and MIN/MAX without a filter can be answered from metadata alone
 SELECT COUNT(*) AS cnt, MIN(o_orderdate) AS first_day, MAX(o_orderdate) AS last_day
 FROM SNOWFLAKE_SAMPLE_DATA.TPCH_SF1.ORDERS;
+-- COUNT(*) and MIN/MAX without a filter can be answered from metadata alone
+
 USE WAREHOUSE COMPUTE_WH;
+
 SHOW WAREHOUSES LIKE 'HS_WH' ->> SELECT "name", "state" FROM $1;
 SQL
 ```
@@ -128,12 +137,15 @@ Run a query that has to read table data, and check that the suspended warehouse 
 
 ```bash
 snow sql --warehouse HS_WH -i <<'SQL'
--- Turn off result reuse, in case the same query was run before (6-4)
 ALTER SESSION SET USE_CACHED_RESULT = FALSE;
--- Average balance per customer segment: this query must read table data
+-- Turn off result reuse, in case the same query was run before (6-4)
+
 SELECT c_mktsegment AS segment, ROUND(AVG(c_acctbal), 2) AS avg_balance
 FROM SNOWFLAKE_SAMPLE_DATA.TPCH_SF1.CUSTOMER GROUP BY 1 ORDER BY 1;
+-- Average balance per customer segment: this query must read table data
+
 USE WAREHOUSE COMPUTE_WH;
+
 SHOW WAREHOUSES LIKE 'HS_WH' ->> SELECT "name", "state" FROM $1;
 SQL
 ```
@@ -184,21 +196,28 @@ Run the same query over 600 million rows twice on XSMALL and twice on MEDIUM. Th
 
 ```bash
 snow sql --warehouse HS_WH -i <<'SQL'
--- Compute every time instead of reusing earlier results
 ALTER SESSION SET USE_CACHED_RESULT = FALSE;
--- Twice on XSMALL
+-- Compute every time instead of reusing earlier results
+
 SELECT /* xsmall-1 */ l_returnflag, SUM(l_quantity) AS qty, COUNT(DISTINCT l_partkey) AS parts FROM SNOWFLAKE_SAMPLE_DATA.TPCH_SF100.LINEITEM GROUP BY 1 ORDER BY 1;
+
 SELECT /* xsmall-2 */ l_returnflag, SUM(l_quantity) AS qty, COUNT(DISTINCT l_partkey) AS parts FROM SNOWFLAKE_SAMPLE_DATA.TPCH_SF100.LINEITEM GROUP BY 1 ORDER BY 1;
--- Resize to MEDIUM. WAIT_FOR_COMPLETION : wait until the new servers are ready
+-- The two statements above: run twice on XSMALL
+
 ALTER WAREHOUSE HS_WH SET WAREHOUSE_SIZE = MEDIUM WAIT_FOR_COMPLETION = TRUE;
+-- Resize to MEDIUM. WAIT_FOR_COMPLETION : wait until the new servers are ready
+
 SELECT /* medium-1 */ l_returnflag, SUM(l_quantity) AS qty, COUNT(DISTINCT l_partkey) AS parts FROM SNOWFLAKE_SAMPLE_DATA.TPCH_SF100.LINEITEM GROUP BY 1 ORDER BY 1;
+
 SELECT /* medium-2 */ l_returnflag, SUM(l_quantity) AS qty, COUNT(DISTINCT l_partkey) AS parts FROM SNOWFLAKE_SAMPLE_DATA.TPCH_SF100.LINEITEM GROUP BY 1 ORDER BY 1;
--- Back to the original size
+
 ALTER WAREHOUSE HS_WH SET WAREHOUSE_SIZE = XSMALL;
--- Compare run times using this session's query history
+-- Back to the original size
+
 SELECT warehouse_size, start_time::TIME(0) AS started, ROUND(execution_time/1000, 1) AS exec_sec
 FROM TABLE(SNOWFLAKE.INFORMATION_SCHEMA.QUERY_HISTORY_BY_SESSION())
 WHERE query_text ILIKE 'SELECT%TPCH_SF100.LINEITEM%' AND warehouse_size IS NOT NULL ORDER BY start_time;
+-- Compare run times using this session's query history
 SQL
 ```
 
@@ -282,8 +301,9 @@ Turn the warehouse off without waiting for the automatic stop, and check that it
 
 ```bash
 snow sql -i <<'SQL'
--- Suspend now instead of waiting 60 seconds
 ALTER WAREHOUSE HS_WH SUSPEND;
+-- Suspend now instead of waiting 60 seconds
+
 SHOW WAREHOUSES LIKE 'HS_WH' ->> SELECT "name", "state", "size" FROM $1;
 SQL
 ```

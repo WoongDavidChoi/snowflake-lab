@@ -26,14 +26,21 @@ Create a stream on the source table, then insert and update rows to see how the 
 ```bash
 snow sql --warehouse HS_WH --dbname HS_DB -i <<'SQL'
 CREATE OR REPLACE SCHEMA HS_DB.PIPE;
+
 CREATE OR REPLACE TABLE PIPE.orders_raw (id INT, city VARCHAR, amount INT);
+
 INSERT INTO PIPE.orders_raw VALUES (1,'seoul',100);
-CREATE OR REPLACE STREAM PIPE.orders_stream ON TABLE PIPE.orders_raw;  -- records changes from this point on
+
+CREATE OR REPLACE STREAM PIPE.orders_stream ON TABLE PIPE.orders_raw;
+-- records changes from this point on
+
 INSERT INTO PIPE.orders_raw VALUES (2,'busan',200), (3,'seoul',300);
+
 UPDATE PIPE.orders_raw SET amount = 150 WHERE id = 1;
--- METADATA$ACTION : INSERT/DELETE.   METADATA$ISUPDATE : whether an UPDATE caused the change
+
 SELECT id, city, amount, METADATA$ACTION AS action, METADATA$ISUPDATE AS is_update
 FROM PIPE.orders_stream ORDER BY id, action;
+-- METADATA$ACTION : INSERT/DELETE.   METADATA$ISUPDATE : whether an UPDATE caused the change
 SQL
 ```
 
@@ -101,12 +108,19 @@ Apply the changes in the stream to the cleaned table `orders_clean`, and check t
 ```bash
 snow sql --warehouse HS_WH --dbname HS_DB --schemaname PIPE -i <<'SQL'
 CREATE OR REPLACE TABLE orders_clean (id INT, city VARCHAR, amount INT);
-SELECT COUNT(*) AS before_consume FROM orders_stream;     -- reading alone does not empty the stream
+
+SELECT COUNT(*) AS before_consume FROM orders_stream;
+-- reading alone does not empty the stream
+
 MERGE INTO orders_clean t
-USING (SELECT * FROM orders_stream WHERE METADATA$ACTION = 'INSERT') s ON t.id = s.id  -- use only new values
+USING (SELECT * FROM orders_stream WHERE METADATA$ACTION = 'INSERT') s ON t.id = s.id
 WHEN MATCHED THEN UPDATE SET city = UPPER(s.city), amount = s.amount
 WHEN NOT MATCHED THEN INSERT VALUES (s.id, UPPER(s.city), s.amount);
-SELECT COUNT(*) AS after_consume FROM orders_stream;      -- after using it in DML
+-- WHERE METADATA$ACTION = 'INSERT' : use only new values
+
+SELECT COUNT(*) AS after_consume FROM orders_stream;
+-- after using it in DML
+
 SELECT * FROM orders_clean ORDER BY id;
 SQL
 ```
@@ -165,19 +179,29 @@ Put the `MERGE` from 9-2 into a task, add a new order, and run the task once to 
 snow sql --warehouse HS_WH --dbname HS_DB --schemaname PIPE -i <<'SQL'
 CREATE OR REPLACE TASK load_clean
   WAREHOUSE = HS_WH
-  SCHEDULE = '5 MINUTE'                              -- check every 5 minutes
-  WHEN SYSTEM$STREAM_HAS_DATA('orders_stream')       -- run only when there are changes
+  SCHEDULE = '5 MINUTE'
+  WHEN SYSTEM$STREAM_HAS_DATA('orders_stream')
 AS
   MERGE INTO orders_clean t
   USING (SELECT * FROM orders_stream WHERE METADATA$ACTION = 'INSERT') s ON t.id = s.id
   WHEN MATCHED THEN UPDATE SET city = UPPER(s.city), amount = s.amount
   WHEN NOT MATCHED THEN INSERT VALUES (s.id, UPPER(s.city), s.amount);
+-- SCHEDULE = '5 MINUTE'                        : check every 5 minutes
+-- WHEN SYSTEM$STREAM_HAS_DATA('orders_stream') : run only when there are changes
+
 SHOW TASKS LIKE 'LOAD_CLEAN' ->> SELECT "name", "state", "schedule" FROM $1;
+
 INSERT INTO orders_raw VALUES (4,'jeju',400);
-EXECUTE TASK load_clean;       -- run once now, without waiting for the schedule
-CALL SYSTEM$WAIT(20);          -- wait 20 seconds for the background run to finish
+
+EXECUTE TASK load_clean;
+-- run once now, without waiting for the schedule
+
+CALL SYSTEM$WAIT(20);
+-- wait 20 seconds for the background run to finish
+
 SELECT name, state, error_message FROM TABLE(HS_DB.INFORMATION_SCHEMA.TASK_HISTORY(TASK_NAME => 'LOAD_CLEAN'))
 ORDER BY scheduled_time DESC LIMIT 1;
+
 SELECT * FROM orders_clean ORDER BY id;
 SQL
 ```
@@ -254,14 +278,23 @@ Build sales per city as a dynamic table, add an order to the source, and check t
 ```bash
 snow sql --warehouse HS_WH --dbname HS_DB --schemaname PIPE -i <<'SQL'
 CREATE OR REPLACE DYNAMIC TABLE city_sales
-  TARGET_LAG = '1 day'      -- may be up to one day behind the source
-  WAREHOUSE = HS_WH         -- warehouse used for refreshes
+  TARGET_LAG = '1 day'
+  WAREHOUSE = HS_WH
 AS SELECT UPPER(city) AS city, COUNT(*) AS orders, SUM(amount) AS total FROM orders_raw GROUP BY 1;
+-- TARGET_LAG = '1 day' : may be up to one day behind the source
+-- WAREHOUSE = HS_WH    : warehouse used for refreshes
+
 SELECT * FROM city_sales ORDER BY city;
+
 INSERT INTO orders_raw VALUES (5,'jeju',500);
-ALTER DYNAMIC TABLE city_sales REFRESH;     -- refresh now
+
+ALTER DYNAMIC TABLE city_sales REFRESH;
+-- refresh now
+
 SELECT * FROM city_sales ORDER BY city;
-ALTER DYNAMIC TABLE city_sales SUSPEND;     -- stop automatic refreshes after the lab
+
+ALTER DYNAMIC TABLE city_sales SUSPEND;
+-- stop automatic refreshes after the lab
 SQL
 ```
 

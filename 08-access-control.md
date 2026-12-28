@@ -57,8 +57,11 @@ After both grants, `SYSADMIN` and `ACCOUNTADMIN` can also use the `SELECT` that 
 | Users added later with `CREATE USER` | Only `PUBLIC`. An administrator grants other roles with `GRANT ROLE` |
 
 ```sql
-CREATE USER mina PASSWORD = '...' DEFAULT_ROLE = HS_ANALYST;  -- add a user; DEFAULT_ROLE only sets the role used at login
-GRANT ROLE HS_ANALYST TO USER mina;                           -- the role itself must be granted separately
+CREATE USER mina PASSWORD = '...' DEFAULT_ROLE = HS_ANALYST;
+-- add a user; DEFAULT_ROLE only sets the role used at login
+
+GRANT ROLE HS_ANALYST TO USER mina;
+-- the role itself must be granted separately
 ```
 
 These commands are examples and are not run in this lab. `ACCOUNTADMIN` is very powerful, so grant it to only a few people, but to at least two in case one of them cannot log in.
@@ -82,9 +85,11 @@ See which parent role each of the built-in roles is attached to.
 
 ```bash
 snow sql --warehouse HS_WH -i <<'SQL'
--- SHOW GRANTS OF ROLE : who holds this role
 SHOW GRANTS OF ROLE SYSADMIN      ->> SELECT "role", "granted_to", "grantee_name" FROM $1;
+-- SHOW GRANTS OF ROLE : who holds this role
+
 SHOW GRANTS OF ROLE SECURITYADMIN ->> SELECT "role", "granted_to", "grantee_name" FROM $1;
+
 SHOW GRANTS OF ROLE USERADMIN     ->> SELECT "role", "granted_to", "grantee_name" FROM $1;
 SQL
 ```
@@ -127,12 +132,22 @@ Create an employee table and a new role, `HS_ANALYST`, and check that the role c
 ```bash
 snow sql --warehouse HS_WH --dbname HS_DB -i <<'SQL'
 CREATE OR REPLACE SCHEMA HS_DB.HR;
+
 CREATE OR REPLACE TABLE HR.employees (name VARCHAR, dept VARCHAR, email VARCHAR);
+
 INSERT INTO HR.employees VALUES ('Mina','sales','mina@example.com'), ('Jun','sales','jun@example.com'), ('Sora','finance','sora@example.com');
+
 CREATE OR REPLACE ROLE HS_ANALYST;
-GRANT ROLE HS_ANALYST TO ROLE SYSADMIN;   -- attach to a parent role, so that administrators can manage it
-USE SECONDARY ROLES NONE;                 -- turn off the permissions of secondary roles (explained in 8-4)
-USE ROLE HS_ANALYST;                      -- switch to the new role
+
+GRANT ROLE HS_ANALYST TO ROLE SYSADMIN;
+-- attach to a parent role, so that administrators can manage it
+
+USE SECONDARY ROLES NONE;
+-- turn off the permissions of secondary roles (explained in 8-4)
+
+USE ROLE HS_ANALYST;
+-- switch to the new role
+
 SELECT * FROM HS_DB.HR.employees;
 SQL
 ```
@@ -203,14 +218,26 @@ Grant `HS_ANALYST` the four privileges needed for reading, and check that readin
 
 ```bash
 snow sql --warehouse HS_WH --dbname HS_DB -i <<'SQL'
-GRANT USAGE  ON WAREHOUSE HS_WH        TO ROLE HS_ANALYST;  -- run queries
-GRANT USAGE  ON DATABASE  HS_DB        TO ROLE HS_ANALYST;  -- enter the database
-GRANT USAGE  ON SCHEMA    HS_DB.HR     TO ROLE HS_ANALYST;  -- enter the schema
-GRANT SELECT ON TABLE     HR.employees TO ROLE HS_ANALYST;  -- read the table
+GRANT USAGE  ON WAREHOUSE HS_WH        TO ROLE HS_ANALYST;
+-- run queries
+
+GRANT USAGE  ON DATABASE  HS_DB        TO ROLE HS_ANALYST;
+-- enter the database
+
+GRANT USAGE  ON SCHEMA    HS_DB.HR     TO ROLE HS_ANALYST;
+-- enter the schema
+
+GRANT SELECT ON TABLE     HR.employees TO ROLE HS_ANALYST;
+-- read the table
+
 USE SECONDARY ROLES NONE;
+
 USE ROLE HS_ANALYST;
+
 SELECT * FROM HR.employees ORDER BY name;
-INSERT INTO HR.employees VALUES ('Hana','sales','hana@example.com');  -- no write permission
+
+INSERT INTO HR.employees VALUES ('Hana','sales','hana@example.com');
+-- no write permission
 SQL
 ```
 
@@ -283,11 +310,18 @@ Repeat the `INSERT` that was blocked in 8-3 with secondary roles turned on, and 
 
 ```bash
 snow sql --warehouse HS_WH --dbname HS_DB -i <<'SQL'
-USE ROLE HS_ANALYST;                    -- this time, without SECONDARY ROLES NONE
+USE ROLE HS_ANALYST;
+-- this time, without SECONDARY ROLES NONE
+
 SELECT CURRENT_ROLE() AS primary_role, CURRENT_SECONDARY_ROLES() AS secondary;
+
 BEGIN;
-INSERT INTO HR.employees VALUES ('Hana','sales','hana@example.com');  -- this succeeds
-ROLLBACK;                               -- undo, since this is only a test
+
+INSERT INTO HR.employees VALUES ('Hana','sales','hana@example.com');
+-- this succeeds
+
+ROLLBACK;
+-- undo, since this is only a test
 SQL
 ```
 
@@ -338,12 +372,17 @@ Set up read access that applies automatically to future tables, then create a ne
 
 ```bash
 snow sql --warehouse HS_WH --dbname HS_DB -i <<'SQL'
--- FUTURE : grant automatically on tables created in this schema from now on
 GRANT SELECT ON FUTURE TABLES IN SCHEMA HS_DB.HR TO ROLE HS_ANALYST;
+-- FUTURE : grant automatically on tables created in this schema from now on
+
 CREATE OR REPLACE TABLE HR.departments AS SELECT DISTINCT dept FROM HR.employees;
+
 USE SECONDARY ROLES NONE;
+
 USE ROLE HS_ANALYST;
-SELECT * FROM HR.departments ORDER BY dept;   -- a new table with no grant of its own
+
+SELECT * FROM HR.departments ORDER BY dept;
+-- a new table with no grant of its own
 SQL
 ```
 
@@ -395,14 +434,22 @@ Attach a masking rule to the email column, and compare what an administrator and
 
 ```bash
 snow sql --warehouse HS_WH --dbname HS_DB --schemaname HR -i <<'SQL'
--- A rule that takes a value and returns the value to show
 CREATE OR REPLACE MASKING POLICY mask_email AS (val VARCHAR) RETURNS VARCHAR ->
-  CASE WHEN CURRENT_ROLE() = 'ACCOUNTADMIN' THEN val      -- administrators see the original
-       ELSE REGEXP_REPLACE(val, '^[^@]+', '***') END;     -- everyone else: hide the part before @
-ALTER TABLE employees MODIFY COLUMN email SET MASKING POLICY mask_email;  -- attach to the column
+  CASE WHEN CURRENT_ROLE() = 'ACCOUNTADMIN' THEN val
+       ELSE REGEXP_REPLACE(val, '^[^@]+', '***') END;
+-- A rule that takes a value and returns the value to show
+-- CASE WHEN CURRENT_ROLE() = 'ACCOUNTADMIN' THEN val : administrators see the original
+-- ELSE REGEXP_REPLACE(val, '^[^@]+', '***') END      : everyone else: hide the part before @
+
+ALTER TABLE employees MODIFY COLUMN email SET MASKING POLICY mask_email;
+-- attach to the column
+
 SELECT CURRENT_ROLE() AS role, * FROM employees ORDER BY name;
+
 USE SECONDARY ROLES NONE;
+
 USE ROLE HS_ANALYST;
+
 SELECT CURRENT_ROLE() AS role, * FROM employees ORDER BY name;
 SQL
 ```
@@ -466,17 +513,24 @@ Attach a rule that filters rows by department, and compare how many rows an admi
 
 ```bash
 snow sql --warehouse HS_WH --dbname HS_DB --schemaname HR -i <<'SQL'
+CREATE OR REPLACE ROW ACCESS POLICY only_sales AS (d VARCHAR) RETURNS BOOLEAN ->
+  CURRENT_ROLE() = 'ACCOUNTADMIN' OR d = 'sales';
 -- Create a rule that checks each row and shows only the rows that return TRUE
 --   only_sales      : the name of the rule
 --   (d VARCHAR)     : the value the rule receives. d holds the dept of the row being checked (connected in ALTER TABLE below)
 --   RETURNS BOOLEAN : the result is TRUE (visible) or FALSE (hidden)
 --   ->              : the condition to check comes after this
-CREATE OR REPLACE ROW ACCESS POLICY only_sales AS (d VARCHAR) RETURNS BOOLEAN ->
-  CURRENT_ROLE() = 'ACCOUNTADMIN' OR d = 'sales';         -- TRUE if the current role is ACCOUNTADMIN, or if the row's department is sales
-ALTER TABLE employees ADD ROW ACCESS POLICY only_sales ON (dept);  -- pass the dept column as d
+-- CURRENT_ROLE() = 'ACCOUNTADMIN' OR d = 'sales' : TRUE if the current role is ACCOUNTADMIN, or if the row's department is sales
+
+ALTER TABLE employees ADD ROW ACCESS POLICY only_sales ON (dept);
+-- pass the dept column as d
+
 SELECT CURRENT_ROLE() AS role, COUNT(*) AS visible_rows FROM employees;
+
 USE SECONDARY ROLES NONE;
+
 USE ROLE HS_ANALYST;
+
 SELECT CURRENT_ROLE() AS role, COUNT(*) AS visible_rows FROM employees;
 SQL
 ```

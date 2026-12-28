@@ -26,8 +26,12 @@ Create the database `HS_DB` and the schema `SHOP` for the lab data, then list th
 
 ```bash
 snow sql -i <<'SQL'
-CREATE OR REPLACE DATABASE HS_DB COMMENT = 'Snowflake hands-on';  -- the largest storage container
-CREATE OR REPLACE SCHEMA HS_DB.SHOP;                              -- groups tables, like a folder
+CREATE OR REPLACE DATABASE HS_DB COMMENT = 'Snowflake hands-on';
+-- the largest storage container
+
+CREATE OR REPLACE SCHEMA HS_DB.SHOP;
+-- groups tables, like a folder
+
 SHOW SCHEMAS IN DATABASE HS_DB ->> SELECT "name", "owner", "retention_time" FROM $1;
 SQL
 ```
@@ -71,19 +75,30 @@ Create customer and order tables, insert 3 rows into each, and check the generat
 # --dbname, --schemaname : set the default location so that table names are enough
 snow sql --warehouse HS_WH --dbname HS_DB --schemaname SHOP -i <<'SQL'
 CREATE OR REPLACE TABLE customers (
-  id    NUMBER PRIMARY KEY,        -- NUMBER covers integers and decimals
-  name  VARCHAR NOT NULL,          -- leaving out the length does not cost more storage
+  id    NUMBER PRIMARY KEY,
+  name  VARCHAR NOT NULL,
   city  VARCHAR
 );
+-- id NUMBER PRIMARY KEY : NUMBER covers integers and decimals
+-- name VARCHAR NOT NULL : leaving out the length does not cost more storage
+
 CREATE OR REPLACE TABLE orders (
-  id          NUMBER AUTOINCREMENT START 1 INCREMENT 1 ORDER,  -- number generated automatically
-  customer_id NUMBER REFERENCES customers(id),                 -- foreign key
-  amount      NUMBER(10,2),                                    -- 10 digits in total, 2 after the decimal point
-  ordered_at  TIMESTAMP_NTZ DEFAULT CURRENT_TIMESTAMP()::TIMESTAMP_NTZ  -- NTZ: no time zone
+  id          NUMBER AUTOINCREMENT START 1 INCREMENT 1 ORDER,
+  customer_id NUMBER REFERENCES customers(id),
+  amount      NUMBER(10,2),
+  ordered_at  TIMESTAMP_NTZ DEFAULT CURRENT_TIMESTAMP()::TIMESTAMP_NTZ
 );
+-- id NUMBER AUTOINCREMENT START 1 INCREMENT 1 ORDER : number generated automatically
+-- customer_id NUMBER REFERENCES customers(id)       : foreign key
+-- amount NUMBER(10,2)                               : 10 digits in total, 2 after the decimal point
+-- ordered_at TIMESTAMP_NTZ                          : NTZ: no time zone
+
 INSERT INTO customers VALUES (1,'Mina','Seoul'), (2,'Jun','Busan'), (3,'Sora','Seoul');
+
 INSERT INTO orders (customer_id, amount) VALUES (1,120.50), (1,80.00), (2,45.25);
+
 SELECT * FROM orders ORDER BY id;
+
 DESCRIBE TABLE orders ->> SELECT "name", "type", "null?", "default" FROM $1;
 SQL
 ```
@@ -157,13 +172,20 @@ Insert a second customer with id 1, and an order for customer 999, who does not 
 
 ```bash
 snow sql --warehouse HS_WH --dbname HS_DB --schemaname SHOP -i <<'SQL'
-INSERT INTO customers VALUES (1,'Mina (duplicate)','Seoul');   -- duplicate primary key
-INSERT INTO orders (customer_id, amount) VALUES (999, 10.00);  -- customer does not exist
+INSERT INTO customers VALUES (1,'Mina (duplicate)','Seoul');
+-- duplicate primary key
+
+INSERT INTO orders (customer_id, amount) VALUES (999, 10.00);
+-- customer does not exist
+
 SELECT * FROM customers ORDER BY id, name;
--- One way to deduplicate: keep the first row by name for each id. QUALIFY is a WHERE for window functions
+
 SELECT * FROM customers QUALIFY ROW_NUMBER() OVER (PARTITION BY id ORDER BY name) = 1 ORDER BY id;
--- Remove the bad rows before the next steps
+-- One way to deduplicate: keep the first row by name for each id. QUALIFY is a WHERE for window functions
+
 DELETE FROM customers WHERE name = 'Mina (duplicate)';
+-- Remove the bad rows before the next steps
+
 DELETE FROM orders WHERE customer_id = 999;
 SQL
 ```
@@ -226,7 +248,8 @@ Insert a customer with no name (`NULL`) to check whether the `NOT NULL` rule rea
 
 ```bash
 snow sql --warehouse HS_WH --dbname HS_DB --schemaname SHOP -i <<'SQL'
-INSERT INTO customers VALUES (4, NULL, 'Jeju');  -- name is NOT NULL
+INSERT INTO customers VALUES (4, NULL, 'Jeju');
+-- name is NOT NULL
 SQL
 ```
 
@@ -254,9 +277,15 @@ Create one permanent, one transient, and one temporary table, then list them aga
 
 ```bash
 snow sql --warehouse HS_WH --dbname HS_DB --schemaname SHOP -i <<'SQL'
-CREATE OR REPLACE TABLE t_perm (x INT);            -- permanent (default)
-CREATE OR REPLACE TRANSIENT TABLE t_trans (x INT); -- no Fail-safe
-CREATE OR REPLACE TEMPORARY TABLE t_temp (x INT);  -- exists only in this session
+CREATE OR REPLACE TABLE t_perm (x INT);
+-- permanent (default)
+
+CREATE OR REPLACE TRANSIENT TABLE t_trans (x INT);
+-- no Fail-safe
+
+CREATE OR REPLACE TEMPORARY TABLE t_temp (x INT);
+-- exists only in this session
+
 SHOW TABLES LIKE 'T\\_%' ->> SELECT "name", "kind", "retention_time" FROM $1;
 SQL
 echo "=== Same query in a new session ==="
@@ -316,14 +345,18 @@ Build the same summary as a view and as a table (CTAS), then add an order to the
 
 ```bash
 snow sql --warehouse HS_WH --dbname HS_DB --schemaname SHOP -i <<'SQL'
--- View: a named query. It stores no data
 CREATE OR REPLACE VIEW v_customer_sales AS
-SELECT c.name, COUNT(o.id) AS orders, COALESCE(SUM(o.amount), 0) AS total  -- 0 when there are no orders
+SELECT c.name, COUNT(o.id) AS orders, COALESCE(SUM(o.amount), 0) AS total
 FROM customers c LEFT JOIN orders o ON o.customer_id = c.id GROUP BY c.name;
--- CTAS: saves a query result as a new table (a copy at this moment)
+-- View: a named query. It stores no data
+-- COALESCE(..., 0) : 0 when there are no orders
+
 CREATE OR REPLACE TABLE customer_sales_snapshot AS SELECT * FROM v_customer_sales;
--- Add an order to the source, then compare
+-- CTAS: saves a query result as a new table (a copy at this moment)
+
 INSERT INTO orders (customer_id, amount) VALUES (3, 300);
+-- Add an order to the source, then compare
+
 SELECT 'view' AS source, * FROM v_customer_sales
 UNION ALL SELECT 'snapshot', * FROM customer_sales_snapshot ORDER BY source, name;
 SQL
@@ -387,11 +420,17 @@ Process two customers with a single `MERGE`, and check that the existing one is 
 
 ```bash
 snow sql --warehouse HS_WH --dbname HS_DB --schemaname SHOP -i <<'SQL'
-MERGE INTO customers t                                          -- target table
-USING (SELECT * FROM VALUES (2,'Jun','Daegu'), (4,'Hana','Jeju') AS v(id,name,city)) s  -- new data
-ON t.id = s.id                                                  -- how to decide that two rows are the same
-WHEN MATCHED THEN UPDATE SET city = s.city                      -- exists: update
-WHEN NOT MATCHED THEN INSERT VALUES (s.id, s.name, s.city);     -- does not exist: insert
+MERGE INTO customers t
+USING (SELECT * FROM VALUES (2,'Jun','Daegu'), (4,'Hana','Jeju') AS v(id,name,city)) s
+ON t.id = s.id
+WHEN MATCHED THEN UPDATE SET city = s.city
+WHEN NOT MATCHED THEN INSERT VALUES (s.id, s.name, s.city);
+-- MERGE INTO customers t                                     : target table
+-- USING (...) s                                              : new data
+-- ON t.id = s.id                                             : how to decide that two rows are the same
+-- WHEN MATCHED THEN UPDATE SET city = s.city                 : exists: update
+-- WHEN NOT MATCHED THEN INSERT VALUES (s.id, s.name, s.city) : does not exist: insert
+
 SELECT * FROM customers ORDER BY id;
 SQL
 ```
@@ -432,10 +471,16 @@ Delete every order inside a transaction, undo it with `ROLLBACK`, and check that
 
 ```bash
 snow sql --warehouse HS_WH --dbname HS_DB --schemaname SHOP -i <<'SQL'
-BEGIN;                                    -- start a transaction (otherwise each statement commits by itself)
+BEGIN;
+-- start a transaction (otherwise each statement commits by itself)
+
 DELETE FROM orders;
+
 SELECT COUNT(*) AS inside_tx FROM orders;
-ROLLBACK;                                 -- undo everything since BEGIN
+
+ROLLBACK;
+-- undo everything since BEGIN
+
 SELECT COUNT(*) AS after_rollback FROM orders;
 SQL
 ```

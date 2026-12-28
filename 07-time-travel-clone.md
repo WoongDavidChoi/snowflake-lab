@@ -27,14 +27,27 @@ Set every balance to 0 with an `UPDATE` that has no `WHERE`, then read the data 
 ```bash
 snow sql --warehouse HS_WH --dbname HS_DB -i <<'SQL'
 CREATE OR REPLACE SCHEMA HS_DB.RECOVERY;
-CREATE OR REPLACE TABLE RECOVERY.accounts (id INT, owner VARCHAR, balance INT) DATA_RETENTION_TIME_IN_DAYS = 1;  -- keep history for 1 day
+
+CREATE OR REPLACE TABLE RECOVERY.accounts (id INT, owner VARCHAR, balance INT) DATA_RETENTION_TIME_IN_DAYS = 1;
+-- keep history for 1 day
+
 INSERT INTO RECOVERY.accounts VALUES (1,'Mina',1000), (2,'Jun',2000), (3,'Sora',3000);
-UPDATE RECOVERY.accounts SET balance = 0;      -- mistake: no WHERE clause
-SET bad_query = LAST_QUERY_ID();               -- save the ID of that UPDATE in a session variable
-SELECT * FROM RECOVERY.accounts ORDER BY id;   -- now: all 0
-SELECT * FROM RECOVERY.accounts BEFORE(STATEMENT => $bad_query) ORDER BY id;  -- just before the UPDATE
--- Restore by overwriting the table with its past data
+
+UPDATE RECOVERY.accounts SET balance = 0;
+-- mistake: no WHERE clause
+
+SET bad_query = LAST_QUERY_ID();
+-- save the ID of that UPDATE in a session variable
+
+SELECT * FROM RECOVERY.accounts ORDER BY id;
+-- now: all 0
+
+SELECT * FROM RECOVERY.accounts BEFORE(STATEMENT => $bad_query) ORDER BY id;
+-- just before the UPDATE
+
 INSERT OVERWRITE INTO RECOVERY.accounts SELECT * FROM RECOVERY.accounts BEFORE(STATEMENT => $bad_query);
+-- Restore by overwriting the table with its past data
+
 SELECT * FROM RECOVERY.accounts ORDER BY id;
 SQL
 ```
@@ -117,8 +130,12 @@ Drop a table, bring it back with `UNDROP`, and check that its data is still ther
 ```bash
 snow sql --warehouse HS_WH --dbname HS_DB --schemaname RECOVERY -i <<'SQL'
 DROP TABLE accounts;
-SHOW TABLES HISTORY LIKE 'ACCOUNTS' ->> SELECT "name", "dropped_on" FROM $1;  -- HISTORY : include dropped tables
+
+SHOW TABLES HISTORY LIKE 'ACCOUNTS' ->> SELECT "name", "dropped_on" FROM $1;
+-- HISTORY : include dropped tables
+
 UNDROP TABLE accounts;
+
 SELECT COUNT(*) AS restored_rows FROM accounts;
 SQL
 ```
@@ -164,16 +181,21 @@ Make a 6-million-row table by full copy and by cloning, compare the times, and c
 
 ```bash
 snow sql --warehouse HS_WH --dbname HS_DB --schemaname RECOVERY -i <<'SQL'
--- Prepare a table with 6 million rows for comparison
 CREATE OR REPLACE TABLE lineitem AS SELECT * FROM SNOWFLAKE_SAMPLE_DATA.TPCH_SF1.LINEITEM;
-CREATE OR REPLACE TABLE lineitem_dev CLONE lineitem;    -- clone
--- Delete from the clone only
+-- Prepare a table with 6 million rows for comparison
+
+CREATE OR REPLACE TABLE lineitem_dev CLONE lineitem;
+-- clone
+
 DELETE FROM lineitem_dev WHERE l_returnflag = 'R';
+-- Delete from the clone only
+
 SELECT (SELECT COUNT(*) FROM lineitem) AS original, (SELECT COUNT(*) FROM lineitem_dev) AS clone;
--- Run time of the two operations
+
 SELECT IFF(query_text ILIKE '%CLONE%', 'clone', 'full copy') AS method, total_elapsed_time AS ms
 FROM TABLE(HS_DB.INFORMATION_SCHEMA.QUERY_HISTORY_BY_SESSION())
 WHERE query_text ILIKE 'CREATE OR REPLACE TABLE lineitem%' ORDER BY start_time;
+-- Run time of the two operations
 SQL
 ```
 
@@ -227,12 +249,20 @@ Empty one table, clone the whole schema as of the moment before that, and check 
 
 ```bash
 snow sql --warehouse HS_WH --dbname HS_DB -i <<'SQL'
-SET before_change = CURRENT_TIMESTAMP();   -- remember the current time
-CALL SYSTEM$WAIT(2);                       -- wait 2 seconds
-TRUNCATE TABLE RECOVERY.accounts;          -- empty the table
--- Clone the whole schema as it was before the table was emptied
+SET before_change = CURRENT_TIMESTAMP();
+-- remember the current time
+
+CALL SYSTEM$WAIT(2);
+-- wait 2 seconds
+
+TRUNCATE TABLE RECOVERY.accounts;
+-- empty the table
+
 CREATE OR REPLACE SCHEMA HS_DB.RECOVERY_DEV CLONE HS_DB.RECOVERY AT(TIMESTAMP => $before_change);
+-- Clone the whole schema as it was before the table was emptied
+
 SELECT (SELECT COUNT(*) FROM RECOVERY.accounts) AS current_rows, (SELECT COUNT(*) FROM RECOVERY_DEV.accounts) AS cloned_rows;
+
 SHOW TABLES IN SCHEMA HS_DB.RECOVERY_DEV ->> SELECT "name" FROM $1;
 SQL
 ```

@@ -20,10 +20,11 @@ See which account and role the session is using.
 
 ```bash
 snow sql -i <<'SQL'
--- Organization, account, and Snowflake version
 SELECT CURRENT_ORGANIZATION_NAME() AS org, CURRENT_ACCOUNT_NAME() AS account, CURRENT_VERSION() AS version;
--- Session context: role (permissions), warehouse (compute), database (default location)
+-- Organization, account, and Snowflake version
+
 SELECT CURRENT_ROLE() AS role, CURRENT_WAREHOUSE() AS warehouse, CURRENT_DATABASE() AS db;
+-- Session context: role (permissions), warehouse (compute), database (default location)
 SQL
 ```
 
@@ -56,9 +57,9 @@ List the warehouses (servers that run queries) in the account, and see whether e
 
 ```bash
 snow sql -i <<'SQL'
+SHOW WAREHOUSES ->> SELECT "name", "state", "size", "auto_suspend", "auto_resume" FROM $1;
 -- ->> passes the SHOW result to the next SELECT, which keeps only the needed columns
 --   $1 : the result of the previous statement. SHOW column names are lowercase, so they need double quotes
-SHOW WAREHOUSES ->> SELECT "name", "state", "size", "auto_suspend", "auto_resume" FROM $1;
 SQL
 ```
 
@@ -89,10 +90,11 @@ List the databases where data is stored, then list the schemas inside the sample
 
 ```bash
 snow sql -i <<'SQL'
--- Databases in the account
 SHOW DATABASES ->> SELECT "name", "kind", "origin" FROM $1;
--- Schemas in the sample database
+-- Databases in the account
+
 SHOW SCHEMAS IN DATABASE SNOWFLAKE_SAMPLE_DATA ->> SELECT "name" FROM $1;
+-- Schemas in the sample database
 SQL
 ```
 
@@ -136,9 +138,9 @@ Check whether row counts and sizes are available without reading the tables.
 
 ```bash
 snow sql -i <<'SQL'
--- Rows and compressed size (MB) per table
 SHOW TABLES IN SCHEMA SNOWFLAKE_SAMPLE_DATA.TPCH_SF1
   ->> SELECT "name", "rows", ROUND("bytes"/1024/1024, 1) AS mb FROM $1 ORDER BY "rows" DESC;
+-- Rows and compressed size (MB) per table
 SQL
 ```
 
@@ -173,11 +175,13 @@ Aggregate 1.5 million orders by status to see the whole flow: the services layer
 
 ```bash
 snow sql -i <<'SQL'
--- Aggregate 1.5 million orders by status. Names are written database.schema.table
 SELECT o_orderstatus AS status, COUNT(*) AS orders, ROUND(SUM(o_totalprice)) AS total
 FROM SNOWFLAKE_SAMPLE_DATA.TPCH_SF1.ORDERS
-GROUP BY o_orderstatus   -- one group per status
-ORDER BY orders DESC;    -- largest first
+GROUP BY o_orderstatus
+ORDER BY orders DESC;
+-- Aggregate 1.5 million orders by status. Names are written database.schema.table
+-- GROUP BY o_orderstatus : one group per status
+-- ORDER BY orders DESC   : largest first
 SQL
 ```
 

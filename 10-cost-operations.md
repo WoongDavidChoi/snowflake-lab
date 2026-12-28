@@ -23,10 +23,11 @@ Read the query history of `HS_WH` and find the 5 statements that ran longest.
 
 ```bash
 snow sql --warehouse HS_WH --dbname HS_DB -i <<'SQL'
-SELECT LEFT(REGEXP_REPLACE(query_text, '\\s+', ' '), 45) AS query,   -- collapse whitespace, then take the first 45 characters
+SELECT LEFT(REGEXP_REPLACE(query_text, '\\s+', ' '), 45) AS query,
        warehouse_size AS size, ROUND(execution_time/1000, 1) AS exec_sec, ROUND(bytes_scanned/1024/1024) AS mb
 FROM TABLE(INFORMATION_SCHEMA.QUERY_HISTORY_BY_WAREHOUSE('HS_WH', RESULT_LIMIT => 1000))
 ORDER BY execution_time DESC LIMIT 5;
+-- LEFT(REGEXP_REPLACE(...), 45) : collapse whitespace, then take the first 45 characters
 SQL
 ```
 
@@ -60,10 +61,10 @@ See how many credits each warehouse used over the last day.
 
 ```bash
 snow sql --warehouse HS_WH --dbname HS_DB -i <<'SQL'
--- Credits per warehouse over the last day.  DATEADD('day', -1, ...) : one day ago
 SELECT warehouse_name, ROUND(SUM(credits_used), 3) AS credits
 FROM TABLE(INFORMATION_SCHEMA.WAREHOUSE_METERING_HISTORY(DATEADD('day', -1, CURRENT_DATE())))
 GROUP BY 1 ORDER BY 2 DESC;
+-- Credits per warehouse over the last day.  DATEADD('day', -1, ...) : one day ago
 SQL
 ```
 
@@ -95,11 +96,18 @@ Create a limit of 5 credits per day, attach it to `HS_WH`, and set it to notify 
 ```bash
 snow sql --warehouse HS_WH -i <<'SQL'
 CREATE OR REPLACE RESOURCE MONITOR HS_RM WITH
-  CREDIT_QUOTA = 5  FREQUENCY = DAILY  START_TIMESTAMP = IMMEDIATELY  -- 5 credits per day, starting now
-  TRIGGERS ON 80 PERCENT DO NOTIFY               -- 80%: notify
-           ON 100 PERCENT DO SUSPEND             -- 100%: suspend after running queries finish
-           ON 110 PERCENT DO SUSPEND_IMMEDIATE;  -- 110%: cancel queries and suspend at once
-ALTER WAREHOUSE HS_WH SET RESOURCE_MONITOR = HS_RM;   -- attach to the warehouse
+  CREDIT_QUOTA = 5  FREQUENCY = DAILY  START_TIMESTAMP = IMMEDIATELY
+  TRIGGERS ON 80 PERCENT DO NOTIFY
+           ON 100 PERCENT DO SUSPEND
+           ON 110 PERCENT DO SUSPEND_IMMEDIATE;
+-- CREDIT_QUOTA = 5 FREQUENCY = DAILY START_TIMESTAMP = IMMEDIATELY : 5 credits per day, starting now
+-- 80%: notify
+-- 100%: suspend after running queries finish
+-- 110%: cancel queries and suspend at once
+
+ALTER WAREHOUSE HS_WH SET RESOURCE_MONITOR = HS_RM;
+-- attach to the warehouse
+
 SHOW RESOURCE MONITORS LIKE 'HS_RM'
   ->> SELECT "name", "credit_quota", "frequency", "notify_at", "suspend_at", "suspend_immediately_at" FROM $1;
 SQL
@@ -145,8 +153,11 @@ Set a 3-second time limit and run a statement that takes 10 seconds, to check th
 
 ```bash
 snow sql --warehouse HS_WH -i <<'SQL'
-ALTER SESSION SET STATEMENT_TIMEOUT_IN_SECONDS = 3;   -- allow at most 3 seconds in this session
-CALL SYSTEM$WAIT(10);                                 -- takes 10 seconds
+ALTER SESSION SET STATEMENT_TIMEOUT_IN_SECONDS = 3;
+-- allow at most 3 seconds in this session
+
+CALL SYSTEM$WAIT(10);
+-- takes 10 seconds
 SQL
 ```
 
@@ -180,9 +191,12 @@ Suspend the warehouse, and check that the task and dynamic table, which could ru
 ```bash
 snow sql -i <<'SQL'
 ALTER WAREHOUSE HS_WH SUSPEND;
+
 SHOW WAREHOUSES LIKE 'HS_WH' ->> SELECT "name", "state", "resource_monitor" FROM $1;
--- Check that objects that run automatically are stopped
+
 SHOW TASKS IN DATABASE HS_DB          ->> SELECT "name", "state" FROM $1;
+-- Check that objects that run automatically are stopped
+
 SHOW DYNAMIC TABLES IN DATABASE HS_DB ->> SELECT "name", "scheduling_state" FROM $1;
 SQL
 ```

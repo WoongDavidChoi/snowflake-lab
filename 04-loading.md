@@ -70,12 +70,18 @@ Create the three things needed for loading: a table for the data, rules for read
 ```bash
 snow sql --warehouse HS_WH --dbname HS_DB -i <<'SQL'
 CREATE OR REPLACE SCHEMA HS_DB.LOAD;
+
 CREATE OR REPLACE TABLE LOAD.sales (id INT, product VARCHAR, amount NUMBER, sold_on DATE);
+
 CREATE OR REPLACE FILE FORMAT LOAD.csv_fmt
   TYPE = CSV
-  SKIP_HEADER = 1                       -- skip the first line (header)
-  FIELD_OPTIONALLY_ENCLOSED_BY = '"';   -- allow values wrapped in double quotes
-CREATE OR REPLACE STAGE LOAD.sales_stage FILE_FORMAT = LOAD.csv_fmt;  -- internal stage
+  SKIP_HEADER = 1
+  FIELD_OPTIONALLY_ENCLOSED_BY = '"';
+-- SKIP_HEADER = 1                    : skip the first line (header)
+-- FIELD_OPTIONALLY_ENCLOSED_BY = '"' : allow values wrapped in double quotes
+
+CREATE OR REPLACE STAGE LOAD.sales_stage FILE_FORMAT = LOAD.csv_fmt;
+-- internal stage
 SQL
 ```
 
@@ -123,11 +129,15 @@ Upload the valid file to the stage, and preview its contents with SQL before loa
 
 ```bash
 snow sql --warehouse HS_WH --dbname HS_DB --schemaname LOAD -i <<'SQL'
+PUT file://data/sales_1.csv @sales_stage AUTO_COMPRESS = TRUE OVERWRITE = TRUE;
 -- file://  : a file on this computer (relative to the current folder).   @name : a stage
 -- AUTO_COMPRESS : gzip while uploading (default TRUE).  OVERWRITE : replace a file with the same name
-PUT file://data/sales_1.csv @sales_stage AUTO_COMPRESS = TRUE OVERWRITE = TRUE;
-LIST @sales_stage;                                  -- files in the stage
-SELECT $1, $2, $3 FROM @sales_stage/sales_1.csv.gz; -- query the file before loading. $1 is the first column
+
+LIST @sales_stage;
+-- files in the stage
+
+SELECT $1, $2, $3 FROM @sales_stage/sales_1.csv.gz;
+-- query the file before loading. $1 is the first column
 SQL
 ```
 
@@ -168,8 +178,12 @@ Load the staged file into the table, then run the same command again to see whet
 
 ```bash
 snow sql --warehouse HS_WH --dbname HS_DB --schemaname LOAD -i <<'SQL'
-COPY INTO sales FROM @sales_stage;    -- first run: loads the file
-COPY INTO sales FROM @sales_stage;    -- second run: same file
+COPY INTO sales FROM @sales_stage;
+-- first run: loads the file
+
+COPY INTO sales FROM @sales_stage;
+-- second run: same file
+
 SELECT * FROM sales ORDER BY id;
 SQL
 ```
@@ -212,7 +226,9 @@ Upload the file whose amount is not a number in one row, load it without any opt
 ```bash
 snow sql --warehouse HS_WH --dbname HS_DB --schemaname LOAD -i <<'SQL'
 PUT file://data/sales_2.csv @sales_stage OVERWRITE = TRUE;
-COPY INTO sales FROM @sales_stage;   -- ON_ERROR defaults to ABORT_STATEMENT
+
+COPY INTO sales FROM @sales_stage;
+-- ON_ERROR defaults to ABORT_STATEMENT
 SQL
 ```
 
@@ -251,9 +267,10 @@ Load the file that failed in 4-5 again, this time with an option that skips only
 
 ```bash
 snow sql --warehouse HS_WH --dbname HS_DB --schemaname LOAD -i <<'SQL'
--- ON_ERROR = CONTINUE : skip only the bad rows
 COPY INTO sales FROM @sales_stage ON_ERROR = CONTINUE
   ->> SELECT "file", "status", "rows_parsed", "rows_loaded", "errors_seen" FROM $1;
+-- ON_ERROR = CONTINUE : skip only the bad rows
+
 SELECT * FROM sales ORDER BY id;
 SQL
 ```
@@ -292,12 +309,18 @@ Go in the other direction: write the table to a CSV file and download it to the 
 
 ```bash
 snow sql --warehouse HS_WH --dbname HS_DB --schemaname LOAD -i <<'SQL'
-COPY INTO @sales_stage/export/sales.csv        -- reverse the direction to export
+COPY INTO @sales_stage/export/sales.csv
 FROM (SELECT * FROM sales ORDER BY id)
-FILE_FORMAT = (TYPE = CSV COMPRESSION = NONE   -- no compression
-               FIELD_OPTIONALLY_ENCLOSED_BY = '"')  -- wrap strings in double quotes
-HEADER = TRUE  SINGLE = TRUE  OVERWRITE = TRUE; -- include a header, write one file
-GET @sales_stage/export/sales.csv file://data/;  -- download to the Mac
+FILE_FORMAT = (TYPE = CSV COMPRESSION = NONE
+               FIELD_OPTIONALLY_ENCLOSED_BY = '"')
+HEADER = TRUE  SINGLE = TRUE  OVERWRITE = TRUE;
+-- COPY INTO @sales_stage/...   : reverse the direction to export
+-- COMPRESSION = NONE           : no compression
+-- FIELD_OPTIONALLY_ENCLOSED_BY : wrap strings in double quotes
+-- HEADER, SINGLE               : include a header, write one file
+
+GET @sales_stage/export/sales.csv file://data/;
+-- download to the Mac
 SQL
 cat data/sales.csv
 ```
