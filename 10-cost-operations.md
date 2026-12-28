@@ -27,7 +27,12 @@ SELECT LEFT(REGEXP_REPLACE(query_text, '\\s+', ' '), 45) AS query,
        warehouse_size AS size, ROUND(execution_time/1000, 1) AS exec_sec, ROUND(bytes_scanned/1024/1024) AS mb
 FROM TABLE(INFORMATION_SCHEMA.QUERY_HISTORY_BY_WAREHOUSE('HS_WH', RESULT_LIMIT => 1000))
 ORDER BY execution_time DESC LIMIT 5;
--- LEFT(REGEXP_REPLACE(...), 45) : collapse whitespace, then take the first 45 characters
+-- REGEXP_REPLACE(query_text, '\\s+', ' ') : find every part of the query text that matches '\\s+' and replace it with one space
+--   \s   : one whitespace character (space, tab, or line break)
+--   +    : one or more of the item just before it, so \s+ means "a whole run of whitespace"
+--   \\s  : a backslash is special in a SQL string, so write \\ to get a single \
+--   e.g. : a query written over several lines becomes one line, and repeated spaces become one
+-- LEFT(..., 45) : show only the first 45 characters of the result
 SQL
 ```
 
