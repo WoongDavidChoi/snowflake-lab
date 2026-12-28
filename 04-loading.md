@@ -15,6 +15,15 @@ CSV on Mac ◀──GET── stage                ◀──COPY INTO── tabl
 | File format | Rules for reading a file, such as the delimiter and header |
 | `COPY INTO` | Bulk copy between files and tables. It remembers the files it has loaded |
 
+## Why use a stage?
+
+`COPY INTO` runs on Snowflake's servers, so it cannot read files on your Mac directly. You first upload them to a stage, a place the servers can read. This has two benefits:
+
+- **Bulk loads are fast.** Several files are read in parallel. Large data has to be split into multiple files to benefit; for one small file there is little difference.
+- **Retrying after an error is safe.** `COPY INTO` remembers the files it has loaded, so if a load fails partway, running the same command again loads only the remaining files (4-4). It can also skip just the bad rows (4-6).
+
+For a few rows, a plain `INSERT` without a stage is enough.
+
 ## 4-1. Create sample CSV files
 
 Create two files on the Mac for loading practice: one valid, and one with a deliberate error.
