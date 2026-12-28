@@ -33,6 +33,19 @@ Three rules explain the diagram:
 2. **Nothing is inherited from a neighboring branch.** `SYSADMIN` and `SECURITYADMIN` do not inherit from each other. This separates building data objects from managing privileges.
 3. **Attach custom roles under `SYSADMIN`.** This is not automatic, so run `GRANT ROLE HS_ANALYST TO ROLE SYSADMIN`. The receiving role, `SYSADMIN`, becomes the parent.
 
+### The two directions of GRANT
+
+`GRANT` gives two kinds of things, and they go in different directions.
+
+| What is granted | From whom to whom | Example |
+|---|---|---|
+| **A role itself** | A child role is granted to a parent role | `GRANT ROLE HS_ANALYST TO ROLE SYSADMIN` |
+| **A privilege for an action** (such as `SELECT`) | The object's owner or a privilege administrator grants it to the role that needs it | `GRANT SELECT ON TABLE HR.employees TO ROLE HS_ANALYST` |
+
+In both cases, **the side after `TO` receives and gains privileges.** Think of a role as a box of privileges: `GRANT ROLE` puts a small box inside a bigger one.
+
+After both grants, `SYSADMIN` and `ACCOUNTADMIN` can also use the `SELECT` that `HS_ANALYST` received. Without the role grant, even `ACCOUNTADMIN` does not inherit the privileges of `HS_ANALYST`.
+
 ### Users and roles
 
 `ACCOUNTADMIN` is not a user. It is the top-level **role** that exists in every account from the start. A user is a person who logs in; a role is the set of privileges that person works with.
