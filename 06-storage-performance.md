@@ -2,6 +2,13 @@
 
 Store the same data in two different orders, and see how Snowflake is fast without indexes: pruning and caching.
 
+## Key points
+
+Snowflake makes queries fast without you defining indexes or partitions.
+
+- **Automatic partitioning and pruning**: tables are split into small partitions automatically, and queries skip the partitions they do not need. Loading data in the order of a frequently filtered column (usually a date) lets queries skip more.
+- **Result cache**: query results are kept for 24 hours. If the underlying data has not changed, repeating the same `SELECT` returns the saved result without recomputing it.
+
 ## At a glance
 
 ```text
