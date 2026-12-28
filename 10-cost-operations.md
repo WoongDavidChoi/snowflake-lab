@@ -2,6 +2,13 @@
 
 Check the credits used so far, and set limits that keep costs from growing unexpectedly.
 
+| Task | What to use |
+|---|---|
+| Find slow queries (10-1) | `QUERY_HISTORY_BY_WAREHOUSE` |
+| Check the credits used (10-2) | `WAREHOUSE_METERING_HISTORY` |
+| Set a credit limit (10-3) | Resource monitor |
+| Cancel long-running queries automatically (10-4) | The `STATEMENT_TIMEOUT_IN_SECONDS` setting |
+
 ## At a glance
 
 ```text
