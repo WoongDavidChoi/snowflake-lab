@@ -42,7 +42,9 @@ Three rules explain the diagram:
 | **A role itself** | A child role is granted to a parent role | `GRANT ROLE HS_ANALYST TO ROLE SYSADMIN` |
 | **A privilege for an action** (such as `SELECT`) | The object's owner or a privilege administrator grants it to the role that needs it | `GRANT SELECT ON TABLE HR.employees TO ROLE HS_ANALYST` |
 
-In both cases, **the side after `TO` receives and gains privileges.** Think of a role as a box of privileges: `GRANT ROLE` puts a small box inside a bigger one.
+In both cases, **the side after `TO` is the receiver.** It has more privileges than it had before, not more than the giver. If `ACCOUNTADMIN` grants only `SELECT` on its table to `HS_ANALYST`, then `HS_ANALYST` can only read it, and `ACCOUNTADMIN` keeps everything it had.
+
+Think of a role as a box of privileges: `GRANT ROLE` puts a small box inside a bigger one.
 
 After both grants, `SYSADMIN` and `ACCOUNTADMIN` can also use the `SELECT` that `HS_ANALYST` received. Without the role grant, even `ACCOUNTADMIN` does not inherit the privileges of `HS_ANALYST`.
 
