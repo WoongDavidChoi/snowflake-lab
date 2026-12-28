@@ -466,9 +466,13 @@ Attach a rule that filters rows by department, and compare how many rows an admi
 
 ```bash
 snow sql --warehouse HS_WH --dbname HS_DB --schemaname HR -i <<'SQL'
--- Only rows that return TRUE are visible
+-- Create a rule that checks each row and shows only the rows that return TRUE
+--   only_sales      : the name of the rule
+--   (d VARCHAR)     : the value the rule receives. d holds the dept of the row being checked (connected in ALTER TABLE below)
+--   RETURNS BOOLEAN : the result is TRUE (visible) or FALSE (hidden)
+--   ->              : the condition to check comes after this
 CREATE OR REPLACE ROW ACCESS POLICY only_sales AS (d VARCHAR) RETURNS BOOLEAN ->
-  CURRENT_ROLE() = 'ACCOUNTADMIN' OR d = 'sales';         -- administrators see all rows, everyone else only sales
+  CURRENT_ROLE() = 'ACCOUNTADMIN' OR d = 'sales';         -- TRUE if the current role is ACCOUNTADMIN, or if the row's department is sales
 ALTER TABLE employees ADD ROW ACCESS POLICY only_sales ON (dept);  -- pass the dept column as d
 SELECT CURRENT_ROLE() AS role, COUNT(*) AS visible_rows FROM employees;
 USE SECONDARY ROLES NONE;
@@ -520,6 +524,14 @@ SELECT CURRENT_ROLE() AS role, COUNT(*) AS visible_rows FROM employees;
 ```
 
 **Explanation**
+
+Each row is checked like this. Matching either condition makes it visible.
+
+| Row | Value in `d` | Queried as `ACCOUNTADMIN` | Queried as `HS_ANALYST` |
+|---|---|---|---|
+| Mina | `sales` | Visible | Visible |
+| Jun | `sales` | Visible | Visible |
+| Sora | `finance` | Visible (the role matches) | Hidden (neither matches) |
 
 For `HS_ANALYST`, the finance row does not seem to exist. This is the same idea as Row Level Security (RLS) in PostgreSQL. It also requires Enterprise edition or higher.
 
