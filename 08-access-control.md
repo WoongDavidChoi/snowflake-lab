@@ -1,5 +1,7 @@
 # 8. Access control (RBAC)
 
+**RBAC** stands for **Role-Based Access Control**. Instead of granting privileges to each user, you grant them to a role and then grant that role to users.
+
 Create a read-only role, grant permissions one by one, and show different values and rows to different roles.
 
 ## At a glance
