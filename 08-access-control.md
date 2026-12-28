@@ -4,24 +4,34 @@
 
 Create a read-only role, grant permissions one by one, and show different values and rows to different roles.
 
-## At a glance
+## The role hierarchy
+
+This is the most important part of this lab. Privileges are **collected in roles, and flow up from child roles to parent roles.**
 
 ```text
-privilege ──GRANT──▶ role ──GRANT──▶ user or parent role
+                ACCOUNTADMIN                 manages the whole account (top)
+               /            \
+       SYSADMIN              SECURITYADMIN   manages privileges
+          │                       │
+     HS_ANALYST               USERADMIN      creates users and roles
+   (custom role)
 
-ACCOUNTADMIN ─┬─ SYSADMIN ────── HS_ANALYST (created in this lab)
-              └─ SECURITYADMIN ── USERADMIN
-A parent role inherits every privilege of its child roles
+  PUBLIC : the bottom. Every user and role has it automatically
 ```
 
-Privileges are normally granted to roles, not directly to users. Reading one table takes four privileges.
+| Role | What it does | Inherits from |
+|---|---|---|
+| `ACCOUNTADMIN` | Account settings, billing and cost | `SYSADMIN`, `SECURITYADMIN`, and everything below them |
+| `SYSADMIN` | Creates warehouses, databases, and tables | Custom roles attached to it |
+| `SECURITYADMIN` | Grants and revokes privileges | `USERADMIN` |
+| `USERADMIN` | Creates users and roles | None |
+| `PUBLIC` | Holds privileges meant for everyone | None |
 
-| Object | Privilege needed |
-|---|---|
-| Warehouse | `USAGE` (run queries) |
-| Database | `USAGE` (enter) |
-| Schema | `USAGE` (enter) |
-| Table | `SELECT` (read) |
+Three rules explain the diagram:
+
+1. **A parent role has every privilege of its child roles.** If `HS_ANALYST` can read a table, so can `SYSADMIN` and `ACCOUNTADMIN`. A child role cannot use its parent's privileges.
+2. **Nothing is inherited from a neighboring branch.** `SYSADMIN` and `SECURITYADMIN` do not inherit from each other. This separates building data objects from managing privileges.
+3. **Attach custom roles under `SYSADMIN`.** This is not automatic, so run `GRANT ROLE HS_ANALYST TO ROLE SYSADMIN`. The receiving role, `SYSADMIN`, becomes the parent.
 
 ### Users and roles
 
@@ -38,6 +48,17 @@ GRANT ROLE HS_ANALYST TO USER mina;                           -- the role itself
 ```
 
 These commands are examples and are not run in this lab. `ACCOUNTADMIN` is very powerful, so grant it to only a few people, but to at least two in case one of them cannot log in.
+
+### Privileges needed to read a table
+
+Privileges are normally granted to roles, not directly to users. Reading one table takes four privileges.
+
+| Object | Privilege needed |
+|---|---|
+| Warehouse | `USAGE` (run queries) |
+| Database | `USAGE` (enter) |
+| Schema | `USAGE` (enter) |
+| Table | `SELECT` (read) |
 
 ## 8-1. Hierarchy of the built-in roles
 
@@ -79,10 +100,7 @@ SHOW GRANTS OF ROLE USERADMIN     ->> SELECT "role", "granted_to", "grantee_name
 
 **Explanation**
 
-- `SYSADMIN`: creates warehouses and databases
-- `SECURITYADMIN`: manages privileges
-- `USERADMIN`: creates users and roles
-- `ACCOUNTADMIN`: the top role, which inherits all of the above. In real work, use it only for billing and account settings.
+`grantee_name` is the role that **received** the grant, which makes it the parent. `ACCOUNTADMIN` received `SYSADMIN` and `SECURITYADMIN`, and `SECURITYADMIN` received `USERADMIN`, which matches the diagram above.
 
 This lab creates objects as `ACCOUNTADMIN` for convenience. In real work, create them with `SYSADMIN` or a role below it.
 
